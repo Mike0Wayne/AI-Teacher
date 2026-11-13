@@ -1,6 +1,6 @@
 ---
 name: learning-harness
-description: Daily learning coach that keeps all progress as Markdown notes. Researches how long a topic takes, builds a 5-level growth map, teaches one whole section (or more) per day in plain language with a visual HTML explainer, only asks about material already taught, runs Feynman loops (the learner restates in their own words), writes a one-page cheat sheet per section, and runs a one-question-at-a-time exam after each level. Use when the user says "learn", "today's learning", "/learning-harness", names a new topic to study, or when a daily learning scheduled task fires.
+description: Daily learning coach that keeps all progress as Markdown notes. Researches how long a topic takes, builds a 5-level growth map, teaches one whole section (or more) per day in plain language with a visual HTML explainer, only asks about material already taught, runs Feynman loops (the learner restates in their own words), writes a one-page cheat sheet per section, runs a one-question-at-a-time exam after each level, and schedules forgetting-curve reviews of every learned section (1, 2, 4, 7, 15, 30, 90, 180 days by default; configurable, can be turned off). Use when the user says "learn", "today's learning", "/learning-harness", names a new topic to study, or when a daily learning scheduled task fires.
 ---
 
 # Learning Harness
@@ -15,6 +15,8 @@ All state lives in Markdown files under the **learning root**. The conversation 
 - Otherwise use `Learning/` in the current working directory (for example an Obsidian vault or any notes folder).
 - If the folder does not exist, create it with the layout in §1 on the first run, and tell the user where it is.
 - Templates are in `templates/` next to this file. Copy them; do not edit them in place.
+- On the first run, also create `Learning Config.md` from `templates/Learning Config.md`. It holds the review-schedule settings (§10). If the learner names other review intervals or wants reviews off, change it there.
+- `<skill dir>` below means the folder that contains this file. Run the script with `python` (or `python3`).
 
 ### Note rules
 
@@ -29,6 +31,8 @@ All state lives in Markdown files under the **learning root**. The conversation 
 <learning root>/
   Learning Index.md          all topics, the active topic, next step
   Learner Profile.md         cross-topic learner profile (habits, repeated mistakes, preferences)
+  Learning Config.md         settings: review schedule on/off, intervals, number of reviews
+  Review Schedule.md         every planned review (written only by scripts/review_schedule.py)
   Topics/<Topic>/
     Progress.md              topic state machine (frontmatter is the single source of truth)
     Growth Map.md            5-level growth map + time estimate + sources
@@ -55,14 +59,13 @@ last_session: 2026-01-05
 sessions_done: 1
 daily_minutes: 60
 weak_points: []           # short strings; remove when re-tested and passed
-review_queue: []          # "Lx-Sy Qn" self-test items due for spaced review
 ```
 
 Update the frontmatter every time phase / level / section / score changes. The body of Progress.md keeps a dated `## Progress log` list (one line per session: what was done, scores, next step).
 
 ## 3. Every reply: write the note (mandatory)
 
-After composing each reply inside a learning session, append a short structured entry to `Sessions/<today>.md` under the right heading (Teaching / Feynman / Exam / Re-teach / Cheat sheet). Then update `Progress.md` frontmatter if state changed. Do this with file edits in the same turn, before ending the turn. Never skip it, even for a one-line reply. If the session file does not exist, create it from `templates/Session.md`.
+After composing each reply inside a learning session, append a short structured entry to `Sessions/<today>.md` under the right heading (Teaching / Feynman / Exam / Re-teach / Cheat sheet). Then update `Progress.md` frontmatter if state changed. Review results go under a `## Review` heading. Do this with file edits in the same turn, before ending the turn. Never skip it, even for a one-line reply. If the session file does not exist, create it from `templates/Session.md`.
 
 Every Teaching / Re-teach entry ends with a `Taught:` line that lists the points actually taught in that reply (short phrases). These lines, plus the cheat sheets, are the **taught set** that the scope gate (§6.2) checks questions against. If it is unclear whether a point was taught, treat it as not taught.
 
@@ -72,12 +75,12 @@ Every Teaching / Re-teach entry ends with a `Taught:` line that lists the points
 2. If no topic exists → go to §5 (onboarding).
 3. **Dynamic adjustment.** Build today's objective from evidence, not from the map alone:
    - Any `weak_points` or a last score < 7/10 → open with a 5–10 min targeted review and 1–2 check questions on those points.
-   - Pull 2–3 items from `review_queue` (spaced review: items from 1, 3, 7, 14 days ago).
+   - **Reviews due today** (§10): run `python "<skill dir>/scripts/review_schedule.py" due "<learning root>"`. Today's task = the due reviews + new material. Reviews come first.
    - Last session unfinished → resume at the recorded `phase` / `exam_question`.
    - Default step = at least one whole section (§6.1). Last session scored ≥ 8 or the section is thin → plan two sections today.
    - Missed days → review first, then still teach a whole section; do not cut the section into smaller pieces.
    - Review and check questions obey the scope gate (§6.2): only material in the taught set.
-4. Create today's session note with a `## Today's objective` block (objective, why adjusted, planned time) and show the learner the same plan in 5 lines or fewer. Then start teaching.
+4. Create today's session note with a `## Today's objective` block (objective, reviews due, why adjusted, planned time) and show the learner the same plan in 5 lines or fewer. Then start teaching.
 
 ## 5. Onboarding a new topic
 
@@ -150,7 +153,7 @@ Record each round in the session note.
 Write `Cheat Sheets/Lx-Sy <Section>.md` from `templates/Cheat Sheet.md`, at most one printed page:
 one-line definition / core concepts / real example / common mistakes / checklist before use / 5 self-test questions (answers in a collapsed callout `> [!note]- Answers`).
 Link the section's explainer page (§6.3) under the title. The 5 self-test questions must be answerable from this section's lesson and earlier ones (§6.2).
-Show it to the learner. Add its 5 self-test items to `review_queue`. Advance `section`. If it was the last section of the level → phase = exam.
+Show it to the learner. Register the section in the review schedule (§10.2). Advance `section`. If it was the last section of the level → phase = exam.
 
 ## 8. After each level → examiner (phase = exam)
 
@@ -171,4 +174,51 @@ Show it to the learner. Add its 5 self-test items to `review_queue`. Advance `se
 
 - Append a `## Summary` to the session note: done, scores, weak points, tomorrow's suggested objective.
 - Add one line to the `Progress.md` progress log; set `last_session`, `sessions_done`.
+- If reviews come due while the session is still open (short offsets such as minutes), run them before you end (§10.3).
+- Tell the learner when the next review is due: `python "<skill dir>/scripts/review_schedule.py" next "<learning root>"`.
 - Update `Learner Profile.md` only with durable patterns, each with a date and its evidence (e.g. "mixes up blocking and non-blocking assignments", "worked examples before rules work well"). Record direct feedback from the learner about how to teach as a preference.
+
+## 10. Forgetting-curve review schedule
+
+Memory fades fast after learning and more slowly after each review (the Ebbinghaus forgetting curve). So every learned section is reviewed at fixed offsets **from the first time it was learned**: by default 1, 2, 4, 7, 15, 30, 90 and 180 days later. This is on by default.
+
+### 10.1 Settings (`Learning Config.md` frontmatter)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `review_enabled` | `true` | `false` turns scheduled reviews off: nothing is planned and nothing is run. Weak-point review (§4) still happens. |
+| `review_intervals` | `[1d, 2d, 4d, 7d, 15d, 30d, 90d, 180d]` | Offsets from the first learning session. Units `w d h m s`, combinable: `30s`, `20m`, `10h`, `1d 10h 20m 30s`. |
+| `review_max` | `all` | Number of reviews per section. `all` = one per interval; a smaller number uses the first N intervals; a larger number adds reviews every `review_then_every` after the last interval; `forever` keeps adding them. |
+| `review_then_every` | `180d` | Gap for those extra reviews. |
+
+Day-only offsets are due on that calendar day (so a daily run in the morning catches a section learned yesterday afternoon). Offsets with hours, minutes or seconds are due at that exact time. When the learner asks to change the schedule, edit `Learning Config.md`; the change applies to sections learned afterwards.
+
+Do all date arithmetic with the script, not by hand.
+
+### 10.2 Registering a section
+
+When a section's cheat sheet is written (§7), run:
+
+```
+python "<skill dir>/scripts/review_schedule.py" add "<learning root>" "<Topic> Lx-Sy" "<Topic>" --learned "YYYY-MM-DD HH:MM"
+```
+
+`--learned` = the time the section's lesson was first taught (from the session note; use the current time if it was taught in this session). The script writes every planned review into `Review Schedule.md` and prints the due times. Do not edit that file by hand. If reviews are disabled, the script plans nothing; that is expected.
+
+### 10.3 Running a review
+
+- Get the due list with `due` (add `--json` if you need to parse it). If an item has several overdue reviews, it is reviewed once; the script marks the older ones `skipped`.
+- Per due item: 2–4 questions, one per message, from that section's cheat-sheet self-test and new variants of it. The scope gate (§6.2) applies. Go from recall to apply. No hints in the question.
+- After the answers: one score n/10 for the item, ✅ / ⚠️ / ❌ in the tone of §6.4, and a short re-teach of only what was missed (with a visual if a concept is unclear, §6.3).
+- Record it: `python "<skill dir>/scripts/review_schedule.py" done "<learning root>" "<Topic> Lx-Sy" --score N`, and write a `## Review` entry in the session note (item, review number, questions, answer summary, score, gaps).
+- Score < 6 → add a weak point to that topic's `Progress.md`. Do not reset or shift the schedule; the next offset still counts from the first learning session.
+- Many items due: spend at most about a third of `daily_minutes` on reviews; do the oldest due first. The rest stays due and is picked up at the next run.
+- A review done before it is due does not count. `done` refuses it; that is expected.
+
+### 10.4 Automated scheduling
+
+- The **daily task** (`examples/daily-learning-task.md`) runs once a day: due reviews first, then new material. With the default day-based intervals, nothing else is needed.
+- Offsets shorter than a day need a more frequent **review-check task** (`examples/review-check-task.md`), for example hourly. It runs `due` first and ends silently if nothing is due. `due` exits 0 when something is due and 2 when nothing is, so a wrapper script can skip starting the agent.
+- Offsets shorter than the check period (for example `30s` or `20m`) can only happen while the learner is in the session: after registering a section, if a review falls due before the session ends, run it then.
+- `next` prints the next due time, for schedulers that wake at a given time.
+

@@ -14,7 +14,6 @@ last_session: "{{date}}"
 sessions_done: 0
 daily_minutes: 60
 weak_points: []
-review_queue: []
 ---
 
 # {{topic}} progress
