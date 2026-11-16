@@ -20,7 +20,7 @@ All state lives in Markdown files under the **learning root**. The conversation 
 
 ### Works best with
 
-- **A visual-explainer skill** such as ELI5+ (`eli5-plus`) for the section explainer pages (§6.3). Without one, build the pages yourself.
+- **A visual-explainer skill** such as ELI5+ (`eli5-plus`, https://github.com/qqyumidi/eli5-plus) for the section explainer pages (§6.3). Without one, build the pages yourself.
 - **Obsidian** as the viewer for the learning root: wikilinks, callouts, the dashboard tables and the explainer pages all render there. Useful plugins: Obsidian Git (automatic backup of the notes), Dataview (queries across topics), Calendar (open a session note by date), Heatmap Calendar (an interactive heat map, if wanted in addition to the static one). None of them is required.
 
 ### Note rules
@@ -123,7 +123,7 @@ This applies to every question you ask: review and check questions, exercises, F
 
 Text alone is dry. For each section lesson, build one standalone HTML explainer for the whole section.
 
-- If a visual-explainer skill is installed (for example one called `eli5-plus`), invoke it and follow its rules.
+- If a visual-explainer skill is installed (for example `eli5-plus`, https://github.com/qqyumidi/eli5-plus), invoke it and follow its rules.
 - Otherwise build the page yourself:
   - One self-contained `.html` file: inline CSS, SVG and JavaScript; no remote scripts, fonts or images.
   - One main visual per part, showing the mechanism: timing or sequence diagram, structure diagram, state change, comparison table, or an animation that shows a real change of state. Short labels, little text.

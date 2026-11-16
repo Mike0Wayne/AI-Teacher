@@ -33,7 +33,7 @@ AI コーディングエージェントを毎日の先生に変えるハーネ�
 |---|---|---|
 | [Claude Code](https://claude.com/claude-code) | スキルと毎日の定時セッションを実行します。 | 必須 |
 | Python 3.8+ | 復習スケジューラとダッシュボードのスクリプトを実行します（標準ライブラリのみ）。 | 必須 |
-| ELI5+ スキル（`eli5-plus`） | より良い図解ページを作ります：図、限界を明記した例え、意味のあるアニメーション。ない場合はハーネスが簡単なページを自分で作ります。 | 推奨 |
+| [ELI5+ スキル](https://github.com/qqyumidi/eli5-plus)（`eli5-plus`、MIT） | より良い図解ページを作ります：図、限界を明記した例え、意味のあるアニメーション。ない場合はハーネスが簡単なページを自分で作ります。 | 推奨 |
 | [Obsidian](https://obsidian.md) | ノートのフォルダを vault として開くと、リンク、callout、ダッシュボード、図解ページがきれいに表示されます。 | 推奨 |
 
 便利な Obsidian コミュニティプラグイン（どれも必須ではありません）：
@@ -60,7 +60,15 @@ AI コーディングエージェントを毎日の先生に変えるハーネ�
 
    1 つのプロジェクトだけで使う場合は `<project>/.claude/skills/` にコピーします。
 
-3. 推奨：ELI5+ スキルを入れ、ノートのフォルダを Obsidian で開きます（上記参照）。
+3. 推奨：[ELI5+](https://github.com/qqyumidi/eli5-plus) スキルも同じ方法で入れ、ノートのフォルダを Obsidian で開きます（上記参照）：
+
+   ```bash
+   git clone https://github.com/qqyumidi/eli5-plus.git
+   ```
+
+   ```bash
+   cp -r eli5-plus/skills/eli5-plus ~/.claude/skills/
+   ```
 
 ## 使い方
 

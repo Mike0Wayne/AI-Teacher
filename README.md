@@ -33,7 +33,7 @@ The harness works with any folder of Markdown notes, but it is designed for this
 |---|---|---|
 | [Claude Code](https://claude.com/claude-code) | Runs the skill and the scheduled daily session. | Yes |
 | Python 3.8+ | Runs the review scheduler and the dashboard script (standard library only). | Yes |
-| ELI5+ skill (`eli5-plus`) | Builds better visual explainer pages: diagrams, analogies with their limits, meaningful animation. Without it, the harness builds simpler pages itself. | Recommended |
+| [ELI5+ skill](https://github.com/qqyumidi/eli5-plus) (`eli5-plus`, MIT) | Builds better visual explainer pages: diagrams, analogies with their limits, meaningful animation. Without it, the harness builds simpler pages itself. | Recommended |
 | [Obsidian](https://obsidian.md) | Use the notes folder as a vault: wikilinks, callouts, the dashboard and the explainer pages all render there. | Recommended |
 
 Useful Obsidian community plugins (none is required):
@@ -60,7 +60,15 @@ Useful Obsidian community plugins (none is required):
 
    To use it in one project only, copy it to `<project>/.claude/skills/` instead.
 
-3. Recommended: install the ELI5+ skill and open your notes folder in Obsidian (see above).
+3. Recommended: install the [ELI5+](https://github.com/qqyumidi/eli5-plus) skill the same way, and open your notes folder in Obsidian (see above):
+
+   ```bash
+   git clone https://github.com/qqyumidi/eli5-plus.git
+   ```
+
+   ```bash
+   cp -r eli5-plus/skills/eli5-plus ~/.claude/skills/
+   ```
 
 ## Use
 

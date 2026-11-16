@@ -33,7 +33,7 @@
 |---|---|---|
 | [Claude Code](https://claude.com/claude-code) | 运行技能和每日定时学习。 | 必需 |
 | Python 3.8+ | 运行复习计划脚本和仪表盘脚本（只用标准库）。 | 必需 |
-| ELI5+ 技能（`eli5-plus`） | 生成更好的可视化解释页：图解、标明边界的类比、有意义的动画。没有它时，harness 自己生成较简单的页面。 | 推荐 |
+| [ELI5+ 技能](https://github.com/qqyumidi/eli5-plus)（`eli5-plus`，MIT） | 生成更好的可视化解释页：图解、标明边界的类比、有意义的动画。没有它时，harness 自己生成较简单的页面。 | 推荐 |
 | [Obsidian](https://obsidian.md) | 把笔记文件夹当作 vault 打开：双链、callout、仪表盘和解释页都能正常显示。 | 推荐 |
 
 有用的 Obsidian 社区插件（都不是必需的）：
@@ -62,7 +62,15 @@
 
    只想在某个项目里用，就复制到 `<项目>/.claude/skills/`。
 
-3. 推荐：安装 ELI5+ 技能，并用 Obsidian 打开笔记文件夹（见上）。
+3. 推荐：用同样方式安装 [ELI5+](https://github.com/qqyumidi/eli5-plus) 技能，并用 Obsidian 打开笔记文件夹（见上）：
+
+   ```bash
+   git clone https://github.com/qqyumidi/eli5-plus.git
+   ```
+
+   ```bash
+   cp -r eli5-plus/skills/eli5-plus ~/.claude/skills/
+   ```
 
 ## 使用
 
