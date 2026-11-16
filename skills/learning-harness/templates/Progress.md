@@ -20,6 +20,9 @@ weak_points: []
 
 [[Growth Map]] · [[Learning Index]]
 
+<!-- progress:start -->
+<!-- progress:end -->
+
 ## Progress log
 
 - {{date}} Topic created.

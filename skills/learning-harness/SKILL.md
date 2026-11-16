@@ -1,6 +1,6 @@
 ---
 name: learning-harness
-description: Daily learning coach that keeps all progress as Markdown notes. Researches how long a topic takes, builds a 5-level growth map, teaches one whole section (or more) per day in plain language with a visual HTML explainer, only asks about material already taught, runs Feynman loops (the learner restates in their own words), writes a one-page cheat sheet per section, runs a one-question-at-a-time exam after each level, and schedules forgetting-curve reviews of every learned section (1, 2, 4, 7, 15, 30, 90, 180 days by default; configurable, can be turned off). Use when the user says "learn", "today's learning", "/learning-harness", names a new topic to study, or when a daily learning scheduled task fires.
+description: Daily learning coach that keeps all progress as Markdown notes. Researches how long a topic takes, builds a 5-level growth map, teaches one whole section (or more) per day in plain language with a visual HTML explainer, only asks about material already taught, runs Feynman loops (the learner restates in their own words), writes a one-page cheat sheet per section, runs a one-question-at-a-time exam after each level, keeps a progress dashboard (progress bars + study heat map) in each topic's Progress.md, and schedules forgetting-curve reviews of every learned section (1, 2, 4, 7, 15, 30, 90, 180 days by default; configurable, can be turned off). Use when the user says "learn", "today's learning", "/learning-harness", names a new topic to study, or when a daily learning scheduled task fires.
 ---
 
 # Learning Harness
@@ -16,7 +16,12 @@ All state lives in Markdown files under the **learning root**. The conversation 
 - If the folder does not exist, create it with the layout in §1 on the first run, and tell the user where it is.
 - Templates are in `templates/` next to this file. Copy them; do not edit them in place.
 - On the first run, also create `Learning Config.md` from `templates/Learning Config.md`. It holds the review-schedule settings (§10). If the learner names other review intervals or wants reviews off, change it there.
-- `<skill dir>` below means the folder that contains this file. Run the script with `python` (or `python3`).
+- `<skill dir>` below means the folder that contains this file. Run the scripts with `python` (or `python3`).
+
+### Works best with
+
+- **A visual-explainer skill** such as ELI5+ (`eli5-plus`) for the section explainer pages (§6.3). Without one, build the pages yourself.
+- **Obsidian** as the viewer for the learning root: wikilinks, callouts, the dashboard tables and the explainer pages all render there. Useful plugins: Obsidian Git (automatic backup of the notes), Dataview (queries across topics), Calendar (open a session note by date), Heatmap Calendar (an interactive heat map, if wanted in addition to the static one). None of them is required.
 
 ### Note rules
 
@@ -34,7 +39,7 @@ All state lives in Markdown files under the **learning root**. The conversation 
   Learning Config.md         settings: review schedule on/off, intervals, number of reviews
   Review Schedule.md         every planned review (written only by scripts/review_schedule.py)
   Topics/<Topic>/
-    Progress.md              topic state machine (frontmatter is the single source of truth)
+    Progress.md              topic state machine (frontmatter is the single source of truth) + generated dashboard
     Growth Map.md            5-level growth map + time estimate + sources
     Sessions/YYYY-MM-DD.md   daily session record (appended after every reply)
     Explainers/Lx-Sy <Name>.html      one visual explainer page per section
@@ -61,7 +66,7 @@ daily_minutes: 60
 weak_points: []           # short strings; remove when re-tested and passed
 ```
 
-Update the frontmatter every time phase / level / section / score changes. The body of Progress.md keeps a dated `## Progress log` list (one line per session: what was done, scores, next step).
+Update the frontmatter every time phase / level / section / score changes. The body of Progress.md keeps a dated `## Progress log` list (one line per session: what was done, scores, next step) and a dashboard block between `<!-- progress:start -->` and `<!-- progress:end -->`, which only `scripts/progress_report.py` writes (§9).
 
 ## 3. Every reply: write the note (mandatory)
 
@@ -172,8 +177,9 @@ Show it to the learner. Register the section in the review schedule (§10.2). Ad
 
 ## 9. End of session
 
-- Append a `## Summary` to the session note: done, scores, weak points, tomorrow's suggested objective.
+- Append a `## Summary` to the session note: done, scores, weak points, tomorrow's suggested objective. Set `minutes:` in the session note's frontmatter to the approximate study time (it drives the heat map).
 - Add one line to the `Progress.md` progress log; set `last_session`, `sessions_done`.
+- Refresh the dashboard: `python "<skill dir>/scripts/progress_report.py" "<learning root>" "<Topic>"`. It writes the overall and per-level progress bars, study days, streak, review counts and a weekly heat map into Progress.md. Also run it after a level exam ends. Show the learner the overall line.
 - If reviews come due while the session is still open (short offsets such as minutes), run them before you end (§10.3).
 - Tell the learner when the next review is due: `python "<skill dir>/scripts/review_schedule.py" next "<learning root>"`.
 - Update `Learner Profile.md` only with durable patterns, each with a date and its evidence (e.g. "mixes up blocking and non-blocking assignments", "worked examples before rules work well"). Record direct feedback from the learner about how to teach as a preference.

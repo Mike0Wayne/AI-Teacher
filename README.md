@@ -1,5 +1,7 @@
 # AI-Teacher
 
+**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
 A harness that turns an AI coding agent into a daily teacher. It is a [Claude Code](https://claude.com/claude-code) skill. Your progress lives in plain Markdown notes, so the teacher remembers where you are from one day to the next.
 
 ## What it does
@@ -19,8 +21,28 @@ research the topic → 5-level growth map → one whole section per day
 - **Feynman loop.** You restate the idea in your own words, technical terms included. Your answer is judged on content only (✅ correct / ⚠️ missing core points / ❌ wrong). "Explain like I'm 5" applies to the teacher's explanations, not to how you must answer.
 - **Examiner.** After each level: 6–10 questions, easy to hard, one per message, each scored out of 10. The teacher re-teaches only the gaps. If you do not pass, it plans remediation and re-tests the failed questions.
 - **Forgetting-curve reviews.** Every learned section is reviewed 1, 2, 4, 7, 15, 30, 90 and 180 days after you first learned it (the Ebbinghaus forgetting curve). The intervals, the number of reviews and on/off are configurable.
+- **Progress dashboard.** Each topic's `Progress.md` shows progress bars (overall and per level) and a weekly study heat map.
 - **Adaptive daily plan.** Each day = the reviews due today + new material, adjusted for your weak points, the unfinished step, and how fast you went last time.
 - **Notes, not transcripts.** It stores structured records (objective, what was taught, each question, a summary of your answer, the score), never raw chat logs.
+
+## Recommended setup
+
+The harness works with any folder of Markdown notes, but it is designed for this setup:
+
+| | Why | Required? |
+|---|---|---|
+| [Claude Code](https://claude.com/claude-code) | Runs the skill and the scheduled daily session. | Yes |
+| Python 3.8+ | Runs the review scheduler and the dashboard script (standard library only). | Yes |
+| ELI5+ skill (`eli5-plus`) | Builds better visual explainer pages: diagrams, analogies with their limits, meaningful animation. Without it, the harness builds simpler pages itself. | Recommended |
+| [Obsidian](https://obsidian.md) | Use the notes folder as a vault: wikilinks, callouts, the dashboard and the explainer pages all render there. | Recommended |
+
+Useful Obsidian community plugins (none is required):
+
+- **Obsidian Git**: backs up the notes to a git repository automatically.
+- **Dataview**: queries across topics, for example all weak points or all exams.
+- **Calendar**: opens a day's session note from a calendar.
+- **Heatmap Calendar**: an interactive heat map, if you want one in addition to the static one in `Progress.md`.
+- **Templater**: if you also want to create notes from the templates by hand.
 
 ## Install
 
@@ -38,7 +60,7 @@ research the topic → 5-level growth map → one whole section per day
 
    To use it in one project only, copy it to `<project>/.claude/skills/` instead.
 
-3. Optional: install a visual-explainer skill (for example one named `eli5-plus`). The harness uses it if it is there. Without it, the harness builds the HTML pages itself.
+3. Recommended: install the ELI5+ skill and open your notes folder in Obsidian (see above).
 
 ## Use
 
@@ -49,6 +71,43 @@ In Claude Code, from the folder where your notes should live (an Obsidian vault 
 - "Pause <topic>": sets the topic to `paused`.
 
 By default the notes go into `Learning/` in the current folder. To use another folder, tell the agent, or edit the "Learning root" part of `SKILL.md`.
+
+## Progress dashboard
+
+At the end of each session the teacher runs [`scripts/progress_report.py`](skills/learning-harness/scripts/progress_report.py). It writes a block into the topic's `Progress.md`, between `<!-- progress:start -->` and `<!-- progress:end -->`. Everything outside that block is left alone.
+
+```
+python progress_report.py <root> <Topic>            # update Progress.md
+python progress_report.py <root> <Topic> --print    # preview only
+```
+
+Example:
+
+> **Overall** `████████░░░░░░░░░░░░` **40%** (6/15 sections) · now: L3 S1 · phase `learn`
+>
+> | Level | Sections | | Status |
+> |---|---|---|---|
+> | L1 | `██████████` | 3/3 | ✅ passed (exam avg 7.17) |
+> | L2 | `██████████` | 3/3 | ✅ passed (exam avg 8.67) |
+> | L3 | `░░░░░░░░░░` | 0/3 | 📖 learning |
+>
+> study days: **7** · current streak: **2** d · reviews done: **12/48** · next review: **2026-11-17**
+>
+> | | 11/2 | 11/9 | 11/16 |
+> |---|:-:|:-:|:-:|
+> | Mon | ⬜ | 🟧 | 🟥 |
+> | Tue | ⬜ | 🟧 |   |
+> | Wed | ⬜ | 🟨 |   |
+> | Thu | ⬜ | 🟧 |   |
+> | Fri | ⬜ | 🟥 |   |
+> | Sat | ⬜ | ⬜ |   |
+> | Sun | ⬜ | 🟨 |   |
+>
+> ⬜ none · 🟨 light · 🟧 medium · 🟥 heavy
+
+- Progress counts sections from the growth map (`- S1 …` lines under `## L1 …` headings) and the current level, section and phase.
+- The heat map has one column per week (Monday first). A day's value is the `minutes:` field of its session note. If no session note records minutes, it is the number of recorded entries plus one per review done.
+- Plain Markdown (Unicode bars, emoji squares): no plugin needed, and it renders on GitHub too.
 
 ## Review schedule
 
@@ -66,7 +125,7 @@ review_then_every: 180d                                  # gap after the last in
 - **Number of reviews**: `all` = one per interval. A smaller number uses the first N intervals. A larger number (or `forever`) keeps adding reviews every `review_then_every`.
 - If you miss reviews, the item is reviewed once and the older reviews are marked skipped. A bad review score adds a weak point; the plan itself does not shift.
 
-All date arithmetic is done by [`scripts/review_schedule.py`](skills/learning-harness/scripts/review_schedule.py) (Python 3.8+, standard library only), which keeps every planned review in `Review Schedule.md`:
+All date arithmetic is done by [`scripts/review_schedule.py`](skills/learning-harness/scripts/review_schedule.py), which keeps every planned review in `Review Schedule.md`:
 
 ```bash
 python review_schedule.py add  <root> "Topic L1-S2" Topic --learned "2026-01-05 10:00"
@@ -90,7 +149,7 @@ Learning/
   Learning Config.md         review schedule settings
   Review Schedule.md         every planned review (written by the script)
   Topics/<Topic>/
-    Progress.md              state machine in the frontmatter (phase, level, section, weak points, review queue)
+    Progress.md              state machine in the frontmatter + progress dashboard
     Growth Map.md
     Sessions/YYYY-MM-DD.md
     Explainers/Lx-Sy <Name>.html
@@ -109,12 +168,14 @@ The teacher teaches and writes notes in the language you write in. The templates
 ```
 skills/learning-harness/
   SKILL.md        the full rule set
-  scripts/        review_schedule.py
+  scripts/        review_schedule.py, progress_report.py
   templates/      note templates the skill copies (including Learning Config.md)
 examples/
   daily-learning-task.md
   review-check-task.md
 ```
+
+Mirror: [gitcode.com/l1nx/AI_Teacher](https://gitcode.com/l1nx/AI_Teacher)
 
 ## License
 

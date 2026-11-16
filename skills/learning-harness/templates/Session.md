@@ -5,6 +5,7 @@ tags: [learning, daily]
 topic: "{{topic}}"
 level: 1
 section: 1
+minutes:            # approximate study minutes (heat map)
 ---
 
 # {{topic}} session {{date}}
