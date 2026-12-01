@@ -14,7 +14,8 @@ research the topic → 5-level growth map → one whole section per day
    → each section comes back for review at 1, 2, 4, 7, 15, 30, 90, 180 days
 ```
 
-- **Growth map.** For a new topic, it estimates the study time (with sources) and builds 5 levels: complete beginner → beginner → competent → advanced → can run a project alone. Each level lists sections, common mistakes, an exercise and pass criteria.
+- **Growth map.** For a new topic, it researches the topic, estimates the study time (with sources) and builds 5 levels: complete beginner → beginner → competent → advanced → can run a project alone. Each level has common mistakes, an exercise and pass criteria.
+- **Prerequisite map (DAG).** Sections are linked by real "learn A before B" prerequisites, not forced into one line. You can pick any section that is ready. Each section says how deep to go (Recognize → Understand → Use → Transfer → DeepMastery), what you will be able to do ("Can …" objectives) and how that is checked (observable evidence).
 - **Whole-section lessons.** Each lesson covers a full section: the problem, the mechanism, a worked example, then limits and mistakes. It does not teach a few sentences and then quiz you.
 - **Visual explainers.** Every section gets a standalone HTML page with diagrams. Text alone is dry.
 - **No out-of-scope questions.** Every question is checked against what has actually been taught. If a question uses material that was not taught, it is cancelled: no score, no weak point.
@@ -80,6 +81,41 @@ In Claude Code, from the folder where your notes should live (an Obsidian vault 
 
 By default the notes go into `Learning/` in the current folder. To use another folder, tell the agent, or edit the "Learning root" part of `SKILL.md`.
 
+## Growth map and prerequisites
+
+Each section of `Growth Map.md` is a block like this:
+
+```markdown
+### L2-S1 Merge conflicts
+- Depth: Use — conflicts happen in every team and must be resolved without help
+- Needs: L1-S2, L1-S3
+- Minutes: 50
+- Key concepts: conflict markers, merge base, resolution
+- Objectives:
+  - Can resolve a two-way conflict and finish the merge
+  - Can explain where each side of the conflict markers comes from
+- Evidence:
+  - Resolves a prepared conflict; `git log --graph` shows the merge commit
+  - Explains the three parts of a conflict block on a real example
+```
+
+- **Needs** form a directed acyclic graph. A section can only need sections of the same or an earlier level, so each level still ends with an exam.
+- **Objectives** drive the lesson, **evidence** drives the exercise, the Feynman judging and the exam. A section counts as done only when your own work meets its evidence; a generated lesson is never proof.
+- How to write a good map: [`references/map-quality.md`](skills/learning-harness/references/map-quality.md). How to research a topic: [`references/research.md`](skills/learning-harness/references/research.md).
+- Older maps with plain `- S1 title` lines still work; their sections are treated as a straight line.
+
+[`scripts/growth_map.py`](skills/learning-harness/scripts/growth_map.py) checks and uses the map:
+
+```bash
+python growth_map.py check    <root> <Topic>          # validate: fields, vague verbs, needs, cycles
+python growth_map.py ready    <root> <Topic>          # sections whose prerequisites are done
+python growth_map.py complete <root> <Topic> L1-S2    # mark done after the evidence is met
+python growth_map.py show     <root> <Topic> L1-S2    # one section's fields
+python growth_map.py mermaid  <root> <Topic>          # the map as a Mermaid diagram
+```
+
+The depth scale, the "Can …" objective rule and the evidence rule are adapted from the skill-tree generator in [MapFlow](https://github.com/rongyan-123/MapFlow) (MIT).
+
 ## Progress dashboard
 
 At the end of each session the teacher runs [`scripts/progress_report.py`](skills/learning-harness/scripts/progress_report.py). It writes a block into the topic's `Progress.md`, between `<!-- progress:start -->` and `<!-- progress:end -->`. Everything outside that block is left alone.
@@ -113,7 +149,7 @@ Example:
 >
 > ⬜ none · 🟨 light · 🟧 medium · 🟥 heavy
 
-- Progress counts sections from the growth map (`- S1 …` lines under `## L1 …` headings) and the current level, section and phase.
+- Progress counts completed sections (the `completed` list) and, when every section has `Minutes:`, study time against the plan. The dashboard also lists the sections that are ready and draws the whole map as a Mermaid diagram (done / current / ready / locked), which Obsidian and GitHub render.
 - The heat map has one column per week (Monday first). A day's value is the `minutes:` field of its session note. If no session note records minutes, it is the number of recorded entries plus one per review done.
 - Plain Markdown (Unicode bars, emoji squares): no plugin needed, and it renders on GitHub too.
 
@@ -176,7 +212,8 @@ The teacher teaches and writes notes in the language you write in. The templates
 ```
 skills/learning-harness/
   SKILL.md        the full rule set
-  scripts/        review_schedule.py, progress_report.py
+  references/     map-quality.md, research.md
+  scripts/        growth_map.py, review_schedule.py, progress_report.py
   templates/      note templates the skill copies (including Learning Config.md)
 examples/
   daily-learning-task.md

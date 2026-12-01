@@ -17,7 +17,7 @@ Usage
 
 What it reads
   Progress.md frontmatter   level, section, phase, status, sessions_done
-  Growth Map.md             sections: "- S1 ..." lines under "## L1 ..." headings
+  Growth Map.md             sections and prerequisites (parsed by growth_map.py)
   Exams/Lx Exam.md          frontmatter result / average (optional)
   Sessions/YYYY-MM-DD.md    one file per study day; `minutes:` in the
                             frontmatter if present, otherwise the number of
@@ -32,6 +32,9 @@ import datetime as dt
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import growth_map as gm  # noqa: E402  (same folder)
 
 START, END = "<!-- progress:start -->", "<!-- progress:end -->"
 HEAT = ["⬜", "🟨", "🟧", "🟥"]          # none, light, medium, heavy
@@ -61,39 +64,6 @@ def bar(done, total, width=20):
 
 def pct(done, total):
     return f"{round(100 * done / total)}%" if total else "—"
-
-
-def growth_map_sections(path):
-    """{level: number_of_sections} from '## L1 ...' headings and '- S1 ...' lines."""
-    levels, cur = {}, None
-    if not path.exists():
-        return levels
-    for line in path.read_text(encoding="utf-8").splitlines():
-        h = re.match(r"^##\s+L(\d+)\b", line)
-        if h:
-            cur = int(h.group(1))
-            levels.setdefault(cur, set())
-            continue
-        if line.startswith("## "):
-            cur = None
-            continue
-        s = re.match(r"^\s*[-*]\s+S(\d+)\b", line)
-        if cur is not None and s:
-            levels[cur].add(int(s.group(1)))
-    return {lv: len(ss) for lv, ss in levels.items() if ss}
-
-
-def sections_done(levels, level, section, phase, status):
-    """{level: done_count} from the state machine."""
-    done = {}
-    for lv, n in levels.items():
-        if status == "done" or lv < level:
-            done[lv] = n
-        elif lv == level:
-            done[lv] = n if phase in ("exam", "remediate") else max(0, min(n, section - 1))
-        else:
-            done[lv] = 0
-    return done
 
 
 def activity_by_day(topic_dir):
@@ -171,18 +141,35 @@ def streak(days, today):
 def build(root, topic, weeks, today):
     tdir = root / "Topics" / topic
     fm = frontmatter(tdir / "Progress.md")
-    level = int(fm.get("level", "1") or 1)
-    section = int(fm.get("section", "1") or 1)
     phase, status = fm.get("phase", "learn"), fm.get("status", "active")
-    levels = growth_map_sections(tdir / "Growth Map.md")
-    done = sections_done(levels, level, section, phase, status)
+    level_titles, sections, _ = gm.parse_map(tdir / "Growth Map.md")
+    raw_fm = gm.frontmatter(tdir / "Progress.md")
+    level = gm.current_level(raw_fm)
+    done_ids = gm.completed_set(raw_fm, sections)
+    section = fm.get("section", "1")
+    if section.isdigit():
+        section = f"L{level}-S{section}"
+    levels = {}
+    for sec in sections:
+        levels[sec.level] = levels.get(sec.level, 0) + 1
+    done = {lv: sum(1 for x in sections if x.level == lv and x.id in done_ids) for lv in levels}
     total_n, done_n = sum(levels.values()), sum(done.values())
+    total_min = sum(x.minutes or 0 for x in sections)
+    done_min = sum(x.minutes or 0 for x in sections if x.id in done_ids)
 
     out = [START, f"## Progress dashboard", "",
            f"*Generated {today.isoformat()} by `progress_report.py`; do not edit inside this block.*", ""]
-    where = "finished" if status == "done" else f"L{level} S{section} · phase `{phase}`"
+    where = "finished" if status == "done" else f"{section} · phase `{phase}`"
     out.append(f"**Overall** {bar(done_n, total_n)} **{pct(done_n, total_n)}** "
                f"({done_n}/{total_n} sections) · now: {where}")
+    if total_min and all(x.minutes for x in sections):
+        out.append("")
+        out.append(f"**Study time** {bar(done_min, total_min)} **{pct(done_min, total_min)}** "
+                   f"(~{done_min / 60:.1f} of ~{total_min / 60:.1f} h planned)")
+    ready = gm.ready_sections(sections, done_ids, level) if status != "done" else []
+    if ready:
+        out.append("")
+        out.append("**Ready to learn:** " + ", ".join(f"{x.id} {x.title}" for x in ready))
     out.append("")
     if levels:
         out += ["| Level | Sections | | Status |", "|---|---|---|---|"]
@@ -202,7 +189,7 @@ def build(root, topic, weeks, today):
             out.append(f"| L{lv} | {bar(d, n, 10)} | {d}/{n} | {st} |")
         out.append("")
     else:
-        out += ["*No sections found in Growth Map.md (expected `- S1 ...` lines under `## L1 ...` headings).*", ""]
+        out += ["*No sections found in Growth Map.md (expected `### L1-S1 Title` blocks under `## L1 ...` headings).*", ""]
 
     activity, unit = activity_by_day(tdir)
     reviews = review_rows(root, topic)
@@ -231,7 +218,12 @@ def build(root, topic, weeks, today):
     what = "study minutes" if unit == "minutes" else "recorded entries (+1 per review done)"
     out += [f"### Study heat map (last {weeks} weeks)", ""] + grid + [
         "", f"{HEAT[0]} none · {HEAT[1]} light · {HEAT[2]} medium · {HEAT[3]} heavy — "
-            f"by {what}; busiest day = {peak:g}", END]
+            f"by {what}; busiest day = {peak:g}"]
+    if sections:
+        out += ["", "### Learning map", "", "Green = done · orange = current · pale = ready · grey = locked "
+                "(arrows = prerequisites).", ""]
+        out += gm.mermaid(level_titles, sections, done_ids, level, section)
+    out.append(END)
     return "\n".join(out)
 
 

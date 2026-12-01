@@ -14,7 +14,8 @@
    → 每节在第 1、2、4、7、15、30、90、180 天回来复习
 ```
 
-- **成长地图**：新主题先估算学习时长（附来源），再建 5 个等级：完全新手 → 入门 → 熟练 → 进阶 → 能独立做项目。每级列出各节内容、常见错误、练习和晋级标准。
+- **成长地图**：新主题先做研究、估算学习时长（附来源），再建 5 个等级：完全新手 → 入门 → 熟练 → 进阶 → 能独立做项目。每级有常见错误、练习和晋级标准。
+- **前置依赖图（DAG）**：各节之间按真实的“先学 A 再学 B”连接，不强行排成一条线；前置都完成的节都可以选。每节写明学到多深（Recognize → Understand → Use → Transfer → DeepMastery）、学完能做什么（以“Can …/能……”开头的目标）以及怎么验收（可观察的证据）。
 - **一次讲完一整节**：每次讲解覆盖完整一节：要解决的问题、机制、例题、限制和常见错误。不会讲几句就停下来提问。
 - **可视化解释页**：每节生成一个独立的 HTML 图解页。纯文字太干。
 - **不超纲**：每道题都先核对是否已经讲过。用到没讲过的内容的题目作废：不计分，不记薄弱点。
@@ -84,6 +85,41 @@
 
 老师用你说话的语言讲课和写笔记。模板是英文的；标题可以翻译，但每篇笔记要保持一致。
 
+## 成长地图与前置依赖
+
+`Growth Map.md` 里每一节是这样一个块：
+
+```markdown
+### L2-S1 Merge conflicts
+- Depth: Use — conflicts happen in every team and must be resolved without help
+- Needs: L1-S2, L1-S3
+- Minutes: 50
+- Key concepts: conflict markers, merge base, resolution
+- Objectives:
+  - Can resolve a two-way conflict and finish the merge
+  - Can explain where each side of the conflict markers comes from
+- Evidence:
+  - Resolves a prepared conflict; `git log --graph` shows the merge commit
+  - Explains the three parts of a conflict block on a real example
+```
+
+- **Needs（前置）**构成有向无环图。一节只能依赖同级或更早等级的节，所以每级仍以考核结束。
+- **Objectives（目标）**决定讲什么，**Evidence（证据）**决定练习、费曼评判和考核。只有你自己的作答满足证据，这一节才算完成；AI 生成的讲解永远不算证明。
+- 怎么写好地图：[`references/map-quality.md`](skills/learning-harness/references/map-quality.md)。怎么研究主题：[`references/research.md`](skills/learning-harness/references/research.md)。字段名也可以写成中文（深度 / 前置 / 分钟 / 关键概念 / 目标 / 验收证据）。
+- 只有 `- S1 标题` 行的旧地图仍然可用，各节按一条直线处理。
+
+[`scripts/growth_map.py`](skills/learning-harness/scripts/growth_map.py) 负责检查和使用地图：
+
+```bash
+python growth_map.py check    <root> <Topic>          # validate: fields, vague verbs, needs, cycles
+python growth_map.py ready    <root> <Topic>          # sections whose prerequisites are done
+python growth_map.py complete <root> <Topic> L1-S2    # mark done after the evidence is met
+python growth_map.py show     <root> <Topic> L1-S2    # one section's fields
+python growth_map.py mermaid  <root> <Topic>          # the map as a Mermaid diagram
+```
+
+深度分级、“能……”目标写法和证据规则改编自 [MapFlow](https://github.com/rongyan-123/MapFlow) 的技能树生成器（MIT）。
+
 ## 进度仪表盘
 
 每次学习结束时，老师运行 [`scripts/progress_report.py`](skills/learning-harness/scripts/progress_report.py)，把一段内容写进该主题的 `Progress.md`，位置在 `<!-- progress:start -->` 和 `<!-- progress:end -->` 之间。这段以外的内容不会被改动。
@@ -111,7 +147,7 @@ python progress_report.py <root> <Topic> --print    # 只预览
 >
 > ⬜ none · 🟨 light · 🟧 medium · 🟥 heavy
 
-- 进度按成长地图里的节数（`## L1 …` 标题下的 `- S1 …` 行）和当前的等级、节、阶段计算。
+- 进度按已完成的节（`completed` 列表）计算；如果每节都写了 `Minutes:`，还会显示学习时间与计划的对比。仪表盘还会列出当前可学的节，并用 Mermaid 画出整张地图（已完成 / 当前 / 可学 / 未解锁），Obsidian 和 GitHub 都能显示。
 - 热力图每列一周（周一开始）。每天的值取学习记录 frontmatter 里的 `minutes:`；如果没有任何记录写了分钟数，就用当天的记录条数，每完成一次复习再加 1。
 - 纯 Markdown（Unicode 进度条、emoji 方块）：不需要插件，在 GitHub 上也能显示。
 
@@ -170,7 +206,8 @@ Learning/
 ```
 skills/learning-harness/
   SKILL.md        完整规则
-  scripts/        review_schedule.py、progress_report.py
+  references/     map-quality.md、research.md
+  scripts/        growth_map.py、review_schedule.py、progress_report.py
   templates/      技能复制使用的笔记模板（含 Learning Config.md）
 examples/
   daily-learning-task.md

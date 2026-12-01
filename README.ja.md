@@ -14,7 +14,8 @@ AI コーディングエージェントを毎日の先生に変えるハーネ�
    → 各セクションは 1, 2, 4, 7, 15, 30, 90, 180 日後に復習
 ```
 
-- **成長マップ**：新しいテーマでは学習時間を（出典付きで）見積もり、5 段階を作ります：完全な初心者 → 初級 → 一人で一般的な作業ができる → 上級 → 一人でプロジェクトを進められる。各レベルにセクション、よくある間違い、演習、合格基準を書きます。
+- **成長マップ**：新しいテーマではまず調査し、学習時間を（出典付きで）見積もり、5 段階を作ります：完全な初心者 → 初級 → 一人で一般的な作業ができる → 上級 → 一人でプロジェクトを進められる。各レベルによくある間違い、演習、合格基準を書きます。
+- **前提関係のマップ（DAG）**：セクションは本当の「A を学んでから B」という前提でつながり、無理に一列には並べません。前提が済んだセクションならどれでも選べます。各セクションには、どこまで深く学ぶか（Recognize → Understand → Use → Transfer → DeepMastery）、学んだ後に何ができるか（"Can …" で始まる目標）、それをどう確かめるか（観察できる証拠）を書きます。
 - **セクション単位の授業**：1 回の授業で 1 セクションをまるごと扱います：解決する問題、仕組み、例題、限界とよくある間違い。数行教えてすぐ質問、ということはしません。
 - **図解ページ**：各セクションに独立した HTML の図解ページを作ります。文字だけでは味気ないからです。
 - **範囲外の質問をしない**：すべての質問を、実際に教えた内容と照らし合わせます。教えていない内容を使う質問は取り消し：採点も弱点登録もしません。
@@ -82,6 +83,41 @@ Claude Code で、ノートを置きたいフォルダ（Obsidian の vault が�
 
 先生はあなたが書く言語で教え、ノートを書きます。テンプレートは英語です。見出しは翻訳して構いませんが、すべてのノートで同じ名前にしてください。
 
+## 成長マップと前提関係
+
+`Growth Map.md` の各セクションは次のようなブロックです：
+
+```markdown
+### L2-S1 Merge conflicts
+- Depth: Use — conflicts happen in every team and must be resolved without help
+- Needs: L1-S2, L1-S3
+- Minutes: 50
+- Key concepts: conflict markers, merge base, resolution
+- Objectives:
+  - Can resolve a two-way conflict and finish the merge
+  - Can explain where each side of the conflict markers comes from
+- Evidence:
+  - Resolves a prepared conflict; `git log --graph` shows the merge commit
+  - Explains the three parts of a conflict block on a real example
+```
+
+- **Needs（前提）**は有向非巡回グラフになります。前提にできるのは同じか前のレベルのセクションだけなので、各レベルは引き続き試験で終わります。
+- **Objectives（目標）**が授業の内容を、**Evidence（証拠）**が演習・ファインマン評価・試験を決めます。あなた自身の解答が証拠を満たしたときだけ、そのセクションは完了です。AI が作った説明は証明になりません。
+- よいマップの書き方：[`references/map-quality.md`](skills/learning-harness/references/map-quality.md)。テーマの調べ方：[`references/research.md`](skills/learning-harness/references/research.md)。
+- `- S1 タイトル` の行だけの古いマップもそのまま動きます。セクションは一列として扱われます。
+
+[`scripts/growth_map.py`](skills/learning-harness/scripts/growth_map.py) がマップを検査・利用します：
+
+```bash
+python growth_map.py check    <root> <Topic>          # validate: fields, vague verbs, needs, cycles
+python growth_map.py ready    <root> <Topic>          # sections whose prerequisites are done
+python growth_map.py complete <root> <Topic> L1-S2    # mark done after the evidence is met
+python growth_map.py show     <root> <Topic> L1-S2    # one section's fields
+python growth_map.py mermaid  <root> <Topic>          # the map as a Mermaid diagram
+```
+
+深さの段階、"Can …" の目標の書き方、証拠のルールは [MapFlow](https://github.com/rongyan-123/MapFlow) のスキルツリー生成器（MIT）をもとにしています。
+
 ## 進捗ダッシュボード
 
 各セッションの最後に、先生が [`scripts/progress_report.py`](skills/learning-harness/scripts/progress_report.py) を実行し、テーマの `Progress.md` の `<!-- progress:start -->` と `<!-- progress:end -->` の間にブロックを書き込みます。ブロックの外は変更しません。
@@ -109,7 +145,7 @@ python progress_report.py <root> <Topic> --print    # プレビューのみ
 >
 > ⬜ none · 🟨 light · 🟧 medium · 🟥 heavy
 
-- 進捗は成長マップのセクション数（`## L1 …` 見出しの下の `- S1 …` 行）と、現在のレベル・セクション・フェーズから計算します。
+- 進捗は完了したセクション（`completed` リスト）から計算し、全セクションに `Minutes:` があれば計画に対する学習時間も表示します。ダッシュボードには今学べるセクションの一覧と、マップ全体の Mermaid 図（完了 / 現在 / 学習可能 / 未解放）も入り、Obsidian と GitHub で表示されます。
 - ヒートマップは 1 列が 1 週間（月曜始まり）。各日の値はセッションノートの frontmatter の `minutes:` です。どのノートにも分数がない場合は、その日の記録件数（復習 1 回ごとに +1）を使います。
 - プレーンな Markdown（Unicode のバー、絵文字の四角）なので、プラグイン不要で GitHub でも表示されます。
 
@@ -168,7 +204,8 @@ Learning/
 ```
 skills/learning-harness/
   SKILL.md        ルール全体
-  scripts/        review_schedule.py, progress_report.py
+  references/     map-quality.md, research.md
+  scripts/        growth_map.py, review_schedule.py, progress_report.py
   templates/      スキルがコピーするノートのテンプレート（Learning Config.md を含む）
 examples/
   daily-learning-task.md
