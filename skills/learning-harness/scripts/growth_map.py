@@ -229,7 +229,10 @@ def check(sections, parse_errors):
             warnings.append(f"{s.id}: {len(s.concepts)} key concepts (2-5 recommended)")
         for o in s.objectives:
             low = o.lower()
-            hit = [w for w in VAGUE["en"] if re.search(r"\b" + re.escape(w) + r"\b", low)] + \
+            # English: only as the verb (start of the objective or right after "can"),
+            # so nouns such as "I2C master" are not flagged
+            hit = [w for w in VAGUE["en"]
+                   if re.search(r"(^|\bcan\s+)(be\s+)?" + re.escape(w) + r"\b", low)] + \
                   [w for w in VAGUE["zh"] if w in o]
             if hit:
                 warnings.append(f"{s.id}: objective uses vague '{hit[0]}': \"{o}\" — say what the learner can DO")
